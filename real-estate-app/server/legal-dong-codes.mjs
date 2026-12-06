@@ -47,3 +47,42 @@ export async function findLegalDongCode(name) {
   const matches = candidates.filter(([legalName]) => legalName.length === shortestNameLength)
   return matches.length === 1 ? { name: matches[0][0], code: matches[0][1] } : undefined
 }
+
+// Return distinct 시군구 choices for interactive region-name completion. The
+// source contains 읍·면·동 rows, so suggestions are grouped by the first
+// 시도/시군구 pair and its five-digit LAWD_CD.
+export async function searchLegalDongRegions(query, limit = 10) {
+  const normalizedQuery = query.trim()
+  if (normalizedQuery.length < 1) return []
+  const codes = await getCodeMap()
+  const prefixCodes = new Map()
+  const namesByCode = new Map()
+  for (const [legalName, code] of codes) {
+    const parts = legalName.split(/\s+/)
+    if (!namesByCode.has(code)) namesByCode.set(code, [])
+    namesByCode.get(code).push(parts)
+    for (let length = 2; length <= parts.length; length += 1) {
+      const prefix = parts.slice(0, length).join(' ')
+      if (!prefixCodes.has(prefix)) prefixCodes.set(prefix, new Set())
+      prefixCodes.get(prefix).add(code)
+    }
+  }
+  const regions = []
+  for (const [code, names] of namesByCode) {
+    const label = names
+      .map((parts) => {
+        for (let length = 2; length <= parts.length; length += 1) {
+          const prefix = parts.slice(0, length).join(' ')
+          if (prefixCodes.get(prefix)?.size === 1) return prefix
+        }
+        return parts.slice(0, Math.min(2, parts.length)).join(' ')
+      })
+      .sort((left, right) => left.length - right.length)[0]
+    if (label.includes(normalizedQuery) || names.some((parts) => parts.join(' ').includes(normalizedQuery))) {
+      regions.push({ name: label, code })
+    }
+  }
+  return regions
+    .sort((left, right) => left.name.localeCompare(right.name, 'ko'))
+    .slice(0, limit)
+}

@@ -1,0 +1,17 @@
+{
+  "name": "korean-market-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev --workspace client\" \"npm run start:dev --workspace server\"",
+    "build": "npm run build --workspace client",
+    "start": "npm run start:prod --workspace server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

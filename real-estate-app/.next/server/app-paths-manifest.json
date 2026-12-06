@@ -1,5 +1,5 @@
 {
   "/api/transactions/route": "app/api/transactions/route.js",
-  "/transactions/[id]/page": "app/transactions/[id]/page.js",
+  "/api/regions/route": "app/api/regions/route.js",
   "/page": "app/page.js"
 }

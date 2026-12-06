@@ -15,6 +15,7 @@ import {
   Search,
 } from "lucide-react";
 import type { TransactionQuery, TransactionResponse } from "../src/types";
+import { RegionAutocomplete } from "./region-autocomplete";
 
 const REGION_CODE = "11680";
 const PAGE_SIZE = 10;
@@ -223,13 +224,7 @@ function App() {
                 <span className="field-label">지역명</span>
                 <span className="control">
                   <MapPin size={16} />
-                  <input
-                    type="text"
-                    value={regionName}
-                    onChange={(event) => setRegionName(event.target.value)}
-                    required
-                    aria-label="지역명"
-                  />
+                  <RegionAutocomplete value={regionName} onChange={setRegionName} />
                 </span>
               </label>
               <label className="form-field">

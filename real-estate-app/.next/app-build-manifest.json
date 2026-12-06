@@ -16,10 +16,10 @@
       "static/chunks/main-app.js",
       "static/chunks/app/api/transactions/route.js"
     ],
-    "/transactions/[id]/page": [
+    "/api/regions/route": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/transactions/[id]/page.js"
+      "static/chunks/app/api/regions/route.js"
     ]
   }
 }
