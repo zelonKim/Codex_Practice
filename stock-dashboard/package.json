@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "concurrently -k \"npm run dev --workspace client\" \"npm run start:dev --workspace server\"",
     "build": "npm run build --workspace client",
-    "start": "npm run start:prod --workspace server"
+    "start": "concurrently -k \"npm run start --workspace client\" \"npm run start:prod --workspace server\"",
+    "test": "node scripts/npm-test.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

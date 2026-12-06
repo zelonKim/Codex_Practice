@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { getMarketDashboard } from './api.js';
 
@@ -142,7 +144,133 @@ function RankingTable({ title, subtitle, stocks, metric }) {
   );
 }
 
+const WATCHLIST_STORAGE_KEY = 'market-pulse:watchlist';
+
+function readWatchlist() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(WATCHLIST_STORAGE_KEY) || '[]');
+    return Array.isArray(saved)
+      ? [...new Set(saved.filter((code) => typeof code === 'string'))]
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function Watchlist({ stocks, codes, onAdd, onRemove }) {
+  const [query, setQuery] = useState('');
+  const stockByCode = new Map(stocks.map((stock) => [stock.code, stock]));
+  const selectedCodes = new Set(codes);
+  const normalizedQuery = query.trim().toLocaleLowerCase('ko-KR');
+  const results = normalizedQuery
+    ? stocks.filter((stock) => (
+      stock.name.toLocaleLowerCase('ko-KR').includes(normalizedQuery)
+      || stock.code.toLocaleLowerCase('ko-KR').includes(normalizedQuery)
+    )).slice(0, 8)
+    : [];
+
+  function addStock(code) {
+    onAdd(code);
+    setQuery('');
+  }
+
+  return (
+    <section className="watchlist-section" aria-labelledby="watchlist-title">
+      <div className="watchlist-heading">
+        <div>
+          <span className="eyebrow">YOUR WATCHLIST</span>
+          <h2 id="watchlist-title">관심 종목</h2>
+        </div>
+        <div className="watchlist-search">
+          <label className="sr-only" htmlFor="watchlist-search-input">종목명 또는 종목코드 검색</label>
+          <input
+            id="watchlist-search-input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="종목명 또는 코드 검색"
+            autoComplete="off"
+          />
+          {normalizedQuery && (
+            <div className="watchlist-search-results" role="list" aria-label="종목 검색 결과">
+              {results.length ? results.map((stock) => {
+                const isSelected = selectedCodes.has(stock.code);
+                return (
+                  <div className="watchlist-search-result" role="listitem" key={stock.code}>
+                    <span>
+                      <strong>{stock.name}</strong>
+                      <small>{stock.code}</small>
+                    </span>
+                    <button type="button" disabled={isSelected} onClick={() => addStock(stock.code)}>
+                      {isSelected ? '추가됨' : '추가'}
+                    </button>
+                  </div>
+                );
+              }) : <p className="watchlist-no-results" role="status">일치하는 종목이 없습니다.</p>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {codes.length ? (
+        <div className="watchlist-grid">
+          {codes.map((code) => {
+            const stock = stockByCode.get(code);
+            const direction = !stock || stock.changeRate === 0 ? 'flat' : stock.changeRate > 0 ? 'up' : 'down';
+            return (
+              <article className="watchlist-card panel" key={code}>
+                <button type="button" className="watchlist-remove" aria-label={`${stock?.name ?? code} 관심 종목 해제`} onClick={() => onRemove(code)}>×</button>
+                <span className="watchlist-stock-code">{stock?.code ?? code}</span>
+                <strong className="watchlist-stock-name">{stock?.name ?? '종목 정보 없음'}</strong>
+                {stock ? (
+                  <div className="watchlist-stock-value">
+                    <span>{numberFormat.format(stock.price)}원</span>
+                    <strong className={`text-${direction}`}>{signed(stock.changeRate)}%</strong>
+                  </div>
+                ) : (
+                  <div className="watchlist-stock-value watchlist-stock-value--missing">
+                    <span>시세 정보 없음</span>
+                    <strong className="text-flat">—</strong>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="watchlist-empty">종목명이나 종목 코드를 검색해 관심 종목으로 추가해 보세요.</p>
+      )}
+    </section>
+  );
+}
+
 function Dashboard({ data }) {
+  const [watchlistCodes, setWatchlistCodes] = useState([]);
+  const [watchlistLoaded, setWatchlistLoaded] = useState(false);
+
+  useEffect(() => {
+    setWatchlistCodes(readWatchlist());
+    setWatchlistLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!watchlistLoaded) return;
+    try {
+      window.localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(watchlistCodes));
+    } catch {
+      // Keep the watchlist usable for the current session when storage is unavailable.
+    }
+  }, [watchlistCodes, watchlistLoaded]);
+
+  function addToWatchlist(code) {
+    setWatchlistCodes((current) => current.includes(code) ? current : [...current, code]);
+  }
+
+  function removeFromWatchlist(code) {
+    setWatchlistCodes((current) => current.filter((item) => item !== code));
+  }
+
   return (
     <main className="dashboard-shell">
       <header className="topbar">
@@ -151,12 +279,18 @@ function Dashboard({ data }) {
           <span>market<span className="brand-dot">.</span>pulse</span>
         </a>
         <div className="topbar-meta">
-          <span className="sample-badge"><i /> 예시 데이터</span>
+          <span className="sample-badge"><i /> {data.isSampleData ? '예시 데이터' : '실제 데이터'}</span>
           <span className="market-day">KOREA EQUITIES</span>
         </div>
       </header>
 
       <div className="page-content" id="top">
+        <Watchlist
+          stocks={data.stocks ?? []}
+          codes={watchlistCodes}
+          onAdd={addToWatchlist}
+          onRemove={removeFromWatchlist}
+        />
         <section className="welcome-row">
           <div>
             <span className="eyebrow">KOREA MARKET OVERVIEW</span>
@@ -187,7 +321,7 @@ function Dashboard({ data }) {
           </div>
         </section>
 
-        <footer className="page-footer"><span>MARKET PULSE</span><span>표시된 수치는 화면 확인을 위한 예시입니다.</span></footer>
+        <footer className="page-footer"><span>MARKET PULSE</span><span>{data.isSampleData ? '표시된 수치는 화면 확인을 위한 예시입니다.' : `공공데이터포털 · 기준일 ${data.dataDate.slice(0, 4)}.${data.dataDate.slice(4, 6)}.${data.dataDate.slice(6, 8)}`}</span></footer>
       </div>
     </main>
   );

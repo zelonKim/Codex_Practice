@@ -1,4 +1,7 @@
 node_modules/
 client/dist/
+client/.next/
 .DS_Store
 npm-debug.log*
+.env
+.test-run-state.json

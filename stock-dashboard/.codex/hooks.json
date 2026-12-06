@@ -1,0 +1,29 @@
+{
+  "description": "Run npm test at turn end when display or calculation source changed since the last recorded test.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .codex/hooks/pretool-secret-guard.mjs",
+            "statusMessage": "Checking for direct .env access and exposed keys",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .codex/hooks/stop-test-gate.mjs",
+            "statusMessage": "Checking test status for display and calculation changes",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

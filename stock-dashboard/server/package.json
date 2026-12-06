@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start:dev": "node src/main.js",
-    "start:prod": "node src/main.js"
+    "start:dev": "node --env-file=../.env src/main.js",
+    "start:prod": "node --env-file=../.env src/main.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",
