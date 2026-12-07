@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatPriceDate, loadDashboardData } from "./api.js";
+import StockComparison from "./StockComparison.jsx";
 
 const numberFormat = new Intl.NumberFormat("ko-KR");
 const signed = (value, digits = 2) =>
@@ -339,6 +340,7 @@ function Watchlist({ stocks, codes, onAdd, onRemove }) {
 }
 
 function Dashboard({ data }) {
+  const [activeView, setActiveView] = useState("home");
   const [watchlistCodes, setWatchlistCodes] = useState([]);
   const [watchlistLoaded, setWatchlistLoaded] = useState(false);
 
@@ -410,12 +412,34 @@ function Dashboard({ data }) {
       </header>
 
       <div className="page-content" id="top">
-        <Watchlist
-          stocks={data.stocks ?? []}
-          codes={watchlistCodes}
-          onAdd={addToWatchlist}
-          onRemove={removeFromWatchlist}
-        />
+        <nav className="view-navigation" aria-label="대시보드 화면 선택">
+          <button
+            type="button"
+            className={activeView === "home" ? "view-navigation__button is-active" : "view-navigation__button"}
+            aria-current={activeView === "home" ? "page" : undefined}
+            onClick={() => setActiveView("home")}
+          >
+            홈
+          </button>
+          <button
+            type="button"
+            className={activeView === "comparison" ? "view-navigation__button is-active" : "view-navigation__button"}
+            aria-current={activeView === "comparison" ? "page" : undefined}
+            onClick={() => setActiveView("comparison")}
+          >
+            종목 비교
+          </button>
+        </nav>
+        {activeView === "comparison" ? (
+          <StockComparison stocks={data.stocks ?? []} />
+        ) : (
+          <>
+            <Watchlist
+              stocks={data.stocks ?? []}
+              codes={watchlistCodes}
+              onAdd={addToWatchlist}
+              onRemove={removeFromWatchlist}
+            />
         <section className="welcome-row">
           <div>
             <span className="eyebrow">KOREA MARKET OVERVIEW</span>
@@ -475,6 +499,8 @@ function Dashboard({ data }) {
             {sourceGuidance}
           </span>
         </footer>
+          </>
+        )}
       </div>
     </main>
   );
