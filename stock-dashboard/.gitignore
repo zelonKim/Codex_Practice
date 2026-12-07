@@ -4,4 +4,5 @@ client/.next/
 .DS_Store
 npm-debug.log*
 .env
+!.env.sample
 .test-run-state.json

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getMarketDashboard } from './api.js';
+import { formatPriceDate, loadDashboardData } from './api.js';
 
 const numberFormat = new Intl.NumberFormat('ko-KR');
 const signed = (value, digits = 2) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
@@ -271,6 +271,19 @@ function Dashboard({ data }) {
     setWatchlistCodes((current) => current.filter((item) => item !== code));
   }
 
+  const badgeLabel = data.stockSource === 'supabase'
+    ? (data.marketIsSampleData ? '일부 예시 데이터' : '실제 데이터')
+    : (data.isSampleData ? '예시 데이터' : '실제 데이터');
+  const sourceGuidance = data.stockSource === 'supabase'
+    ? (data.marketIsSampleData
+      ? '종목 시세는 Supabase에서, 지수·시장·업종은 예시 데이터입니다.'
+      : '종목 시세는 Supabase에서, 지수·시장·업종은 기존 API에서 가져옵니다.')
+    : (data.stockSource === 'api'
+      ? (data.isSampleData
+        ? 'Supabase 시세를 읽지 못해 기존 API의 예시 데이터를 표시합니다.'
+        : 'Supabase 시세를 읽지 못해 기존 API의 종목 데이터를 표시합니다.')
+      : 'Supabase와 기존 API에서 데이터를 읽지 못해 예시 데이터를 표시합니다.');
+
   return (
     <main className="dashboard-shell">
       <header className="topbar">
@@ -279,7 +292,7 @@ function Dashboard({ data }) {
           <span>market<span className="brand-dot">.</span>pulse</span>
         </a>
         <div className="topbar-meta">
-          <span className="sample-badge"><i /> {data.isSampleData ? '예시 데이터' : '실제 데이터'}</span>
+          <span className="sample-badge"><i /> {badgeLabel}</span>
           <span className="market-day">KOREA EQUITIES</span>
         </div>
       </header>
@@ -311,17 +324,20 @@ function Dashboard({ data }) {
           <div className="section-heading">
             <div>
               <span className="eyebrow">STOCK LEADERS</span>
-              <h2 id="ranking-title">오늘의 종목 순위</h2>
+              <h2 id="ranking-title">종목 순위</h2>
             </div>
             <span className="ranking-note">국내 시장 기준</span>
           </div>
           <div className="rankings-grid">
-            <RankingTable title="등락률 상위" subtitle="오늘 가장 크게 오른 종목" stocks={data.rankings.byChangeRate} metric="changeRate" />
-            <RankingTable title="거래대금 상위" subtitle="오늘 가장 활발하게 거래된 종목" stocks={data.rankings.byTradingValue} metric="tradingValue" />
+            <RankingTable title="등락률 상위" subtitle="기준일 등락률이 가장 높은 종목" stocks={data.rankings.byChangeRate} metric="changeRate" />
+            <RankingTable title="거래대금 상위" subtitle="기준일 거래대금이 가장 큰 종목" stocks={data.rankings.byTradingValue} metric="tradingValue" />
           </div>
         </section>
 
-        <footer className="page-footer"><span>MARKET PULSE</span><span>{data.isSampleData ? '표시된 수치는 화면 확인을 위한 예시입니다.' : `공공데이터포털 · 기준일 ${data.dataDate.slice(0, 4)}.${data.dataDate.slice(4, 6)}.${data.dataDate.slice(6, 8)}`}</span></footer>
+        <footer className="page-footer">
+          <span>MARKET PULSE</span>
+          <span>종목 시세 기준일 {formatPriceDate(data.priceDate)} · {sourceGuidance}</span>
+        </footer>
       </div>
     </main>
   );
@@ -334,7 +350,7 @@ export default function App() {
   async function loadDashboard() {
     setError('');
     try {
-      setData(await getMarketDashboard());
+      setData(await loadDashboardData());
     } catch (loadError) {
       setError(loadError.message || '시장 데이터를 불러오지 못했습니다.');
     }
