@@ -3,8 +3,8 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 export const watchedPaths = [
-  'client/app', 'client/src', 'server/src',
-  'package.json', 'client/package.json', 'server/package.json',
+  'client/app', 'client/src',
+  'package.json', 'client/package.json',
 ];
 
 async function filesUnder(root, relative) {

@@ -1,7 +1,4 @@
-import nestCommon from '@nestjs/common';
-import { marketDashboard } from './market-data.js';
-
-const { Injectable } = nestCommon;
+import { marketDashboard } from '../market-data.js';
 
 const STOCK_PRICE_URL = 'https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2';
 const INDEX_PRICE_URL = 'https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V2/getStockMarketIndex_V2';
@@ -117,16 +114,11 @@ function makeSampleStocks() {
   }])).values()];
 }
 
-class MarketService {
-  getDataGoKrServiceKey() {
-    return process.env.DATA_GO_KR_SERVICE_KEY ?? '';
-  }
+export async function getMarketDashboard() {
+  const serviceKey = process.env.DATA_GO_KR_SERVICE_KEY ?? '';
+  if (!serviceKey) return { ...marketDashboard, stocks: makeSampleStocks(), isSampleData: true };
 
-  async getDashboard() {
-    const serviceKey = this.getDataGoKrServiceKey();
-    if (!serviceKey) return { ...marketDashboard, stocks: makeSampleStocks(), isSampleData: true };
-
-    try {
+  try {
       const [stockRows, indexRows] = await Promise.all([
         fetchItems(STOCK_PRICE_URL, serviceKey, { pageNo: '1', numOfRows: PAGE_SIZE }),
         fetchItems(INDEX_PRICE_URL, serviceKey, { pageNo: '1', numOfRows: INDEX_PAGE_SIZE }),
@@ -179,13 +171,8 @@ class MarketService {
         isSampleData: false,
         dataDate: latestDate,
       };
-    } catch (error) {
-      console.warn(`공공데이터포털 시세 조회 실패: ${error.message}`);
-      return { ...marketDashboard, stocks: makeSampleStocks(), isSampleData: true };
-    }
+  } catch (error) {
+    console.warn(`공공데이터포털 시세 조회 실패: ${error.message}`);
+    return { ...marketDashboard, stocks: makeSampleStocks(), isSampleData: true };
   }
 }
-
-Injectable()(MarketService);
-
-export { MarketService };

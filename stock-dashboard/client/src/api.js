@@ -1,4 +1,4 @@
-import { marketDashboard } from '../../server/src/market-data.js';
+import { marketDashboard } from './market-data.js';
 
 const PAGE_SIZE = 1000;
 
