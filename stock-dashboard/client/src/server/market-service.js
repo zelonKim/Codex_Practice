@@ -14,6 +14,10 @@ const sectorIndexNames = [
   ['철강', 'KRX 철강'],
   ['운송', 'KRX 운송'],
   ['방송통신', 'KRX 방송통신'],
+  ['조선', 'KRX 조선'],
+  ['게임', 'KRX 게임'],
+  ['2차 전지', 'KRX 2차전지'],
+  ['화장품', 'KRX 화장품'],
 ];
 
 function toRows(value) {
