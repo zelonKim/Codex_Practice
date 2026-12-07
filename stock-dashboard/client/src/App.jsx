@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatPriceDate, loadDashboardData } from "./api.js";
 import StockComparison from "./StockComparison.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 const numberFormat = new Intl.NumberFormat("ko-KR");
 const signed = (value, digits = 2) =>
@@ -409,6 +410,7 @@ function Dashboard({ data }) {
           </span>
           <span className="market-day">KOREA EQUITIES</span>
         </div>
+        <ThemeToggle />
       </header>
 
       <div className="page-content" id="top">
